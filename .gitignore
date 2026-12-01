@@ -1,0 +1,10 @@
+# Dependenacias
+node_modules/
+
+# Wrangler / Cloudflare
+.wrangler/
+.dev.vars
+
+# Sistema
+.DS_Store
+Thumbs.db
