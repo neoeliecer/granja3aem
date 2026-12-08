@@ -1,11 +1,21 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
   "name": "granja3aem",
+  "main": "worker.js",
   "compatibility_date": "2026-11-29",
   "observability": {
     "enabled": true
   },
   "assets": {
-    "directory": "."
-  }
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "granja3aem-db",
+      "database_id": "4f951ef0-b233-420f-988d-0cfc640d3d79"
+    }
+  ]
 }

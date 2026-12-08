@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Blog de Granja 3AEM: artículos sobre agroecología, cultivos asociados y alimentación saludable.">
+  <title>Blog · Granja 3AEM</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="pages.css">
+</head>
+<body>
+
+  <header class="subhead">
+    <nav class="nav">
+      <a class="brand" href="index.html" style="text-decoration:none;color:#fff">🌱 Granja <strong>3AEM</strong></a>
+      <ul class="nav-links">
+        <li><a href="index.html">Inicio</a></li>
+        <li><a href="bitacora.html">Bitácora</a></li>
+        <li><a href="blog.html" aria-current="page">Blog</a></li>
+      </ul>
+    </nav>
+    <div class="subhead-content">
+      <p class="eyebrow">Ideas y conocimiento</p>
+      <h1>Blog</h1>
+      <p class="lead">
+        Artículos sobre agroecología, técnicas de cultivo, recetas y todo lo que aprendemos
+        en Granja 3AEM.
+      </p>
+    </div>
+  </header>
+
+  <!-- ============ Listado ============ -->
+  <main class="section" id="listView">
+    <div class="grid cards" id="grid">
+      <div class="empty-state" style="grid-column:1/-1">Cargando artículos…</div>
+    </div>
+    <p class="page-foot-note" id="footNote"></p>
+  </main>
+
+  <!-- ============ Artículo ============ -->
+  <article class="section" id="postView" style="display:none">
+    <div class="reader-body" style="padding:0;max-width:820px" id="postBody"></div>
+    <p class="page-foot-note">
+      <button class="back-btn" id="backToList">← Volver al blog</button>
+    </p>
+  </article>
+
+  <footer class="footer">
+    <p><strong>Granja 3AEM</strong> · Agroecología para sistemas alimentarios sostenibles</p>
+    <p class="muted">
+      <a href="index.html">Inicio</a> ·
+      <a href="bitacora.html">Bitácora</a> ·
+      <a href="admin.html">Admin</a>
+    </p>
+  </footer>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const grid = $("#grid");
+  let items = [];
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const fmt = (iso) => {
+    if (!iso) return "";
+    const d = new Date(iso.replace(" ", "T") + "Z");
+    return isNaN(d) ? iso : d.toLocaleDateString("es", { day: "2-digit", month: "long", year: "numeric" });
+  };
+
+  async function load() {
+    try {
+      const res = await fetch("/api/blog");
+      const data = await res.json();
+      items = data.items || [];
+      render();
+    } catch (e) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1">No se pudieron cargar los artículos.</div>';
+    }
+  }
+
+  function render() {
+    if (!items.length) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1">Aún no hay artículos publicados ✍️</div>';
+      $("#footNote").textContent = "";
+      return;
+    }
+
+    grid.innerHTML = items.map((it) => `
+      <article class="card clickable" data-slug="${esc(it.slug)}">
+        ${it.image ? `<img class="card-img" src="${esc(it.image)}" alt="${esc(it.title)}" loading="lazy">` : ""}
+        <span class="fecha">${fmt(it.created_at)} · ${esc(it.author || "Granja 3AEM")}</span>
+        <h4>${esc(it.title)}</h4>
+        <p>${esc(it.excerpt || "").slice(0, 150)}${(it.excerpt || "").length > 150 ? "…" : ""}</p>
+        <span class="leer">Leer artículo →</span>
+      </article>`).join("");
+
+    $("#footNote").textContent = `${items.length} artículo${items.length === 1 ? "" : "s"} publicado${items.length === 1 ? "" : "s"}`;
+  }
+
+  function openPost(slug) {
+    const it = items.find((i) => i.slug === slug);
+    if (!it) return;
+
+    $("#postBody").innerHTML = `
+      ${it.image ? `<img class="hero-img" src="${esc(it.image)}" alt="${esc(it.title)}">` : ""}
+      <h1>${esc(it.title)}</h1>
+      <div class="meta-line">
+        <span>📅 ${fmt(it.created_at)}</span>
+        <span>✍️ ${esc(it.author || "Granja 3AEM")}</span>
+        ${(it.tags || "").split(",").filter(Boolean).map((t) => `<span class="tag-pill">#${esc(t.trim())}</span>`).join("")}
+      </div>
+      <div class="article-content">${it.content || "<p>Sin contenido.</p>"}</div>`;
+
+    $("#listView").style.display = "none";
+    $("#postView").style.display = "block";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    if (history.replaceState) history.replaceState(null, "", "?slug=" + encodeURIComponent(it.slug));
+  }
+
+  function showList() {
+    $("#postView").style.display = "none";
+    $("#listView").style.display = "block";
+    if (history.replaceState) history.replaceState(null, "", location.pathname);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  grid.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-slug]");
+    if (card) openPost(card.dataset.slug);
+  });
+
+  $("#backToList").addEventListener("click", showList);
+
+  load().then(() => {
+    const slug = new URLSearchParams(location.search).get("slug");
+    if (slug) openPost(slug);
+  });
+})();
+</script>
+</body>
+</html>

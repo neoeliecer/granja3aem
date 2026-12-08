@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Bitácora de Granja 3AEM: registro de siembras, monitoreos, cosechas y recetas de tortas saludables.">
+  <title>Bitácora · Granja 3AEM</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="pages.css">
+</head>
+<body>
+
+  <header class="subhead">
+    <nav class="nav">
+      <a class="brand" href="index.html" style="text-decoration:none;color:#fff">🌱 Granja <strong>3AEM</strong></a>
+      <ul class="nav-links">
+        <li><a href="index.html">Inicio</a></li>
+        <li><a href="bitacora.html" aria-current="page">Bitácora</a></li>
+        <li><a href="blog.html">Blog</a></li>
+      </ul>
+    </nav>
+    <div class="subhead-content">
+      <p class="eyebrow">Registro de la granja</p>
+      <h1>Bitácora</h1>
+      <p class="lead">
+        Diario de campo: siembras asociadas, monitoreo de plagas, cosechas y recetas de
+        <strong>tortas saludables</strong> preparadas con los ingredientes de la granja.
+      </p>
+    </div>
+  </header>
+
+  <div class="tabsbar">
+    <button class="chip active" data-cat="all">📖 Todas</button>
+    <button class="chip" data-cat="general">🌾 Bitácora de campo</button>
+    <button class="chip" data-cat="tortas">🧁 Tortas saludables</button>
+  </div>
+
+  <main class="section">
+    <div class="grid cards" id="grid">
+      <div class="empty-state" style="grid-column:1/-1">Cargando entradas…</div>
+    </div>
+    <p class="page-foot-note" id="footNote"></p>
+  </main>
+
+  <!-- ============ Lector de entradas ============ -->
+  <div class="reader" id="reader">
+    <div class="reader-bar">
+      <div class="reader-bar-inner">
+        <button class="back-btn" id="closeReader">← Volver a la bitácora</button>
+        <a class="back-btn" href="index.html">Inicio</a>
+      </div>
+    </div>
+    <article class="reader-body" id="readerBody"></article>
+  </div>
+
+  <footer class="footer">
+    <p><strong>Granja 3AEM</strong> · Agroecología para sistemas alimentarios sostenibles</p>
+    <p class="muted">
+      <a href="index.html">Inicio</a> ·
+      <a href="blog.html">Blog</a> ·
+      <a href="admin.html">Admin</a>
+    </p>
+  </footer>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const grid = $("#grid");
+  const reader = $("#reader");
+  const readerBody = $("#readerBody");
+  let items = [];
+  let cat = "all";
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const fmt = (iso) => {
+    if (!iso) return "";
+    const d = new Date(iso.replace(" ", "T") + "Z");
+    return isNaN(d) ? iso : d.toLocaleDateString("es", { day: "2-digit", month: "long", year: "numeric" });
+  };
+
+  const badgeFor = (it) => it.category === "tortas"
+    ? '<span class="badge torta">🧁 Torta saludable</span>'
+    : '<span class="badge bit">🌾 Campo</span>';
+
+  async function load() {
+    try {
+      const res = await fetch("/api/bitacora");
+      const data = await res.json();
+      items = data.items || [];
+      render();
+    } catch (e) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1">No se pudo cargar la bitácora. Intenta de nuevo más tarde.</div>';
+    }
+  }
+
+  function render() {
+    const list = items.filter((i) => cat === "all" || i.category === cat);
+
+    if (!list.length) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1">Aún no hay entradas en esta sección 🌱</div>';
+      $("#footNote").textContent = "";
+      return;
+    }
+
+    grid.innerHTML = list.map((it) => `
+      <article class="card clickable" data-id="${it.id}">
+        ${it.image ? `<img class="card-img" src="${esc(it.image)}" alt="${esc(it.title)}" loading="lazy">` : ""}
+        <span class="fecha">${fmt(it.created_at)}</span>
+        <h4>${esc(it.title)}</h4>
+        <p>${esc(it.excerpt || "").slice(0, 150)}${(it.excerpt || "").length > 150 ? "…" : ""}</p>
+        <span class="leer">Leer entrada →</span>
+      </article>`).join("");
+
+    $("#footNote").textContent = `${list.length} entrada${list.length === 1 ? "" : "s"} publicada${list.length === 1 ? "" : "s"}`;
+  }
+
+  function openReader(id) {
+    const it = items.find((i) => Number(i.id) === Number(id));
+    if (!it) return;
+
+    readerBody.innerHTML = `
+      ${it.image ? `<img class="hero-img" src="${esc(it.image)}" alt="${esc(it.title)}">` : ""}
+      <h1>${esc(it.title)}</h1>
+      <div class="meta-line">
+        <span>📅 ${fmt(it.created_at)}</span>
+        ${it.category === "tortas" ? '<span class="tag-pill">🧁 Tortas saludables</span>' : '<span class="tag-pill">🌾 Bitácora de campo</span>'}
+        ${(it.tags || "").split(",").filter(Boolean).map((t) => `<span class="tag-pill">#${esc(t.trim())}</span>`).join("")}
+      </div>
+      <div class="article-content">${it.content || "<p>Sin contenido.</p>"}</div>`;
+
+    reader.classList.add("open");
+    document.body.style.overflow = "hidden";
+    reader.scrollTop = 0;
+
+    if (history.replaceState) history.replaceState(null, "", "?slug=" + encodeURIComponent(it.slug));
+  }
+
+  function closeReader() {
+    reader.classList.remove("open");
+    document.body.style.overflow = "";
+    if (history.replaceState) history.replaceState(null, "", location.pathname);
+  }
+
+  // Filtros
+  document.querySelectorAll(".chip").forEach((c) =>
+    c.addEventListener("click", () => {
+      document.querySelectorAll(".chip").forEach((x) => x.classList.remove("active"));
+      c.classList.add("active");
+      cat = c.dataset.cat;
+      render();
+    }));
+
+  grid.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-id]");
+    if (card) openReader(card.dataset.id);
+  });
+
+  $("#closeReader").addEventListener("click", closeReader);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeReader(); });
+
+  load().then(() => {
+    const slug = new URLSearchParams(location.search).get("slug");
+    if (slug) {
+      const it = items.find((i) => i.slug === slug);
+      if (it) openReader(it.id);
+    }
+  });
+})();
+</script>
+</body>
+</html>

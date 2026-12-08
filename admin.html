@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Panel de Control · Granja 3AEM</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<main class="panel">
+  <div class="halo"></div>
+
+  <!-- ================= LOGIN ================= -->
+  <section id="loginView" class="login-card hidden">
+    <div class="login-head">
+      <span class="eyebrow">Panel de Control</span>
+      <h1>Admin Granja 3AEM</h1>
+      <p>Introduce tu clave de administrador para acceder</p>
+    </div>
+
+    <div id="loginMsg" class="message hidden"></div>
+
+    <form id="loginForm">
+      <div class="field line">
+        <label for="password">Contraseña</label>
+        <input type="password" id="password" required placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn btn-accent" style="width:100%" id="btnLogin">Ingresar al Panel</button>
+    </form>
+  </section>
+
+  <!-- ================= DASHBOARD ================= -->
+  <section id="dashView" class="container hidden">
+
+    <header class="dash-head">
+      <div>
+        <span class="eyebrow">Granja 3AEM</span>
+        <h1>Panel de Control</h1>
+      </div>
+      <div class="head-actions">
+        <a class="btn btn-outline" href="bitacora.html">📓 Ver Bitácora</a>
+        <a class="btn btn-outline" href="blog.html">📝 Ver Blog</a>
+        <a class="btn btn-ghost" href="index.html">🌐 Ver Sitio</a>
+        <button class="btn btn-ghost" id="btnLogout">Salir del Panel</button>
+      </div>
+    </header>
+
+    <div id="dashMsg" class="message hidden"></div>
+
+    <!-- Acciones rápidas -->
+    <div class="cards-grid">
+
+      <article class="card">
+        <div>
+          <span class="tag">Módulo Bitácora</span>
+          <h3>Nueva Entrada de Campo</h3>
+          <p>Registra siembras, monitoreos, cosechas y tareas de la finca. Todo queda publicado en la bitácora pública.</p>
+        </div>
+        <button class="btn btn-accent" data-new="bitacora">＋ Nueva Entrada</button>
+      </article>
+
+      <article class="card">
+        <div>
+          <span class="tag">Módulo Tortas</span>
+          <h3>Tortas Saludables</h3>
+          <p>Agrega recetas de tortas sin azúcar refinada, aptas para diabéticas, con ingredientes naturales de la granja.</p>
+        </div>
+        <button class="btn btn-accent" data-new="tortas">🧁 Nueva Torta</button>
+      </article>
+
+      <article class="card accent">
+        <div>
+          <span class="tag">Módulo Blog</span>
+          <h3>Nuevo Artículo</h3>
+          <p>Escribe artículos de agroecología, recetas y noticias del proyecto. Se publican en la sección de blog del sitio.</p>
+        </div>
+        <button class="btn btn-accent" data-new="blog">✍️ Nuevo Artículo</button>
+      </article>
+
+      <article class="card stats">
+        <div>
+          <h4>Estado del Sistema</h4>
+          <div class="stat-row"><span>Artículos</span><span id="stBlog">0</span></div>
+          <div class="stat-row"><span>Bitácora</span><span id="stBit">0</span></div>
+          <div class="stat-row"><span>Tortas</span><span id="stTor">0</span></div>
+          <div class="stat-row"><span>Borradores</span><span id="stBor">0</span></div>
+          <span class="live"><i></i> Activo</span>
+          <p class="live-sub">Base de datos D1 conectada</p>
+        </div>
+      </article>
+
+    </div>
+
+    <!-- Inventario con pestañas -->
+    <div class="tabs">
+      <button class="tab active" data-tab="blog">Artículos (<span id="cBlog">0</span>)</button>
+      <button class="tab" data-tab="bitacora">Bitácora (<span id="cBit">0</span>)</button>
+      <button class="tab" data-tab="tortas">Tortas Saludables (<span id="cTor">0</span>)</button>
+    </div>
+
+    <div class="list" id="list">
+      <div class="empty">Cargando contenido…</div>
+    </div>
+
+  </section>
+</main>
+
+<!-- ================= MODAL EDITOR ================= -->
+<div id="editor" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="edTitle">Nueva entrada</h2>
+      <button class="close" id="edClose" aria-label="Cerrar">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div id="edMsg" class="message hidden"></div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="fTitle">Título *</label>
+          <input type="text" id="fTitle" placeholder="Ej. Siembra asociada de la milpa">
+        </div>
+        <div class="field">
+          <label for="fSlug">Slug (URL)</label>
+          <input type="text" id="fSlug" placeholder="se-genera-del-titulo">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field" id="catField">
+          <label for="fCategory">Categoría</label>
+          <select id="fCategory">
+            <option value="general">Bitácora de campo</option>
+            <option value="tortas">Tortas saludables</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fTags">Etiquetas (separadas por coma)</label>
+          <input type="text" id="fTags" placeholder="milpa, maiz, siembra">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fExcerpt">Extracto (resumen corto)</label>
+        <textarea id="fExcerpt" placeholder="Breve descripción que aparecerá en las tarjetas…"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="fImage">Imagen (URL o ruta, ej. img/tortas/torta-ahuyama.jpg)</label>
+        <input type="text" id="fImage" placeholder="https://… o img/…">
+      </div>
+
+      <div class="field">
+        <label>Contenido</label>
+        <div class="toolbar" id="toolbar">
+          <button type="button" data-cmd="bold" title="Negrita"><b>N</b></button>
+          <button type="button" data-cmd="italic" title="Cursiva"><i>I</i></button>
+          <button type="button" data-cmd="formatBlock" data-val="h2" title="Título">H2</button>
+          <button type="button" data-cmd="formatBlock" data-val="h3" title="Subtítulo">H3</button>
+          <button type="button" data-cmd="formatBlock" data-val="p" title="Párrafo">P</button>
+          <button type="button" data-cmd="insertUnorderedList" title="Lista">• Lista</button>
+          <button type="button" data-cmd="insertOrderedList" title="Lista numerada">1. Lista</button>
+          <button type="button" id="btnLink" title="Enlace">🔗</button>
+          <button type="button" id="btnImage" title="Imagen">🖼</button>
+          <button type="button" id="btnClear" title="Limpiar formato">🧹</button>
+        </div>
+        <div class="rte" id="fContent" contenteditable="true" data-placeholder="Escribe el contenido aquí…"></div>
+      </div>
+
+      <label class="check">
+        <input type="checkbox" id="fPublished" checked>
+        Publicar inmediatamente
+      </label>
+    </div>
+
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="edCancel">Cancelar</button>
+      <button class="btn btn-accent" id="edSave">💾 Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script src="admin.js"></script>
+</body>
+</html>

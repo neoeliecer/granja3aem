@@ -6,6 +6,7 @@
   <meta name="description" content="Granja 3AEM — Introducción a la agroecología: asociaciones de cultivos, plantas medicinales y aromáticas, y cultivo de plátano/cambur en sistemas sostenibles.">
   <title>Granja 3AEM · Agroecología</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="pages.css">
 </head>
 <body>
 
@@ -16,6 +17,8 @@
         <li><a href="#asociaciones">Asociaciones</a></li>
         <li><a href="#medicinales">Medicinales</a></li>
         <li><a href="#platano">Plátano</a></li>
+        <li><a href="bitacora.html">Bitácora</a></li>
+        <li><a href="blog.html">Blog</a></li>
       </ul>
     </nav>
 
@@ -219,12 +222,92 @@
       </div>
     </section>
 
+    <!-- ================= BITÁCORA Y BLOG ================= -->
+    <section id="publicaciones" class="section alt">
+      <div class="section-head">
+        <span class="number">04</span>
+        <h2>Bitácora y blog</h2>
+        <p>
+          Lo último que publicamos desde el panel de control: notas de campo, recetas de
+          <strong>tortas saludables</strong> y artículos sobre agroecología.
+        </p>
+      </div>
+
+      <div class="latest-grid" id="latest">
+        <p class="empty-state" style="grid-column:1/-1">Cargando publicaciones…</p>
+      </div>
+
+      <p class="page-foot-note">
+        <a class="back-btn" href="bitacora.html">📓 Ver la bitácora completa</a>
+        &nbsp;
+        <a class="back-btn" href="blog.html">📝 Ver todos los artículos</a>
+      </p>
+    </section>
+
   </main>
 
   <footer class="footer">
     <p><strong>Granja 3AEM</strong> · Agroecología para sistemas alimentarios sostenibles</p>
-    <p class="muted">Sitio en construcción · <a href="https://github.com/neoeliecer/granja3aem">github.com/neoeliecer/granja3aem</a></p>
+    <p class="muted">
+      <a href="bitacora.html">Bitácora</a> ·
+      <a href="blog.html">Blog</a> ·
+      <a href="admin.html">Admin</a> ·
+      <a href="https://github.com/neoeliecer/granja3aem">GitHub</a>
+    </p>
   </footer>
 
+<script>
+(() => {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const fmt = (iso) => {
+    if (!iso) return "";
+    const d = new Date(iso.replace(" ", "T") + "Z");
+    return isNaN(d) ? iso : d.toLocaleDateString("es", { day: "2-digit", month: "short", year: "numeric" });
+  };
+
+  (async () => {
+    const box = document.getElementById("latest");
+    try {
+      const [b, t] = await Promise.all([
+        fetch("/api/blog").then((r) => r.json()),
+        fetch("/api/bitacora").then((r) => r.json()),
+      ]);
+
+      const posts = (b.items || []).map((i) => ({ ...i, kind: "blog" }));
+      const entradas = (t.items || []).map((i) => ({ ...i, kind: i.category === "tortas" ? "torta" : "bit" }));
+      const all = posts.concat(entradas)
+        .sort((a, x) => String(x.created_at).localeCompare(String(a.created_at)))
+        .slice(0, 3);
+
+      if (!all.length) {
+        box.innerHTML = '<p class="empty-state" style="grid-column:1/-1">Pronto publicaremos nuestras primeras entradas 🌱</p>';
+        return;
+      }
+
+      box.innerHTML = all.map((i) => {
+        const badge = i.kind === "blog"
+          ? '<span class="badge blog">📝 Blog</span>'
+          : i.kind === "torta"
+            ? '<span class="badge torta">🧁 Torta saludable</span>'
+            : '<span class="badge bit">🌾 Bitácora</span>';
+        const href = i.kind === "blog" ? `blog.html?slug=${encodeURIComponent(i.slug)}` : `bitacora.html?slug=${encodeURIComponent(i.slug)}`;
+        return `
+          <a class="card clickable" href="${href}" style="text-decoration:none;color:inherit">
+            ${i.image ? `<img class="card-img" src="${esc(i.image)}" alt="${esc(i.title)}" loading="lazy">` : ""}
+            ${badge}
+            <span class="fecha">${fmt(i.created_at)}</span>
+            <h4>${esc(i.title)}</h4>
+            <p>${esc(i.excerpt || "").slice(0, 130)}${(i.excerpt || "").length > 130 ? "…" : ""}</p>
+            <span class="leer">Leer más →</span>
+          </a>`;
+      }).join("");
+    } catch (e) {
+      box.innerHTML = '<p class="empty-state" style="grid-column:1/-1">No se pudieron cargar las publicaciones.</p>';
+    }
+  })();
+})();
+</script>
 </body>
 </html>
